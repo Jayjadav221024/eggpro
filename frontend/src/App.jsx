@@ -88,6 +88,7 @@ export default function App() {
   const [poke, setPoke] = useState(0)
   const [poking, setPoking] = useState(false)
   const [eggSays, setEggSays] = useState('')
+  const [bubbleSide, setBubbleSide] = useState('right')
   const [taps, setTaps] = useState(0)
   const [vote, setVote] = useState(null)
   const pokeTimer = useRef(null)
@@ -122,23 +123,29 @@ export default function App() {
   }, [])
 
   // Make the egg wobble and say something.
-  const nudge = useCallback((text) => {
+  // `side` is where the click came from, so the bubble appears on that side of the egg.
+  const nudge = useCallback((text, side) => {
     setEggSays(text)
+    setBubbleSide(side)
     setPoke((n) => n + 1)
     setPoking(true)
     clearTimeout(pokeTimer.current)
     pokeTimer.current = setTimeout(() => setPoking(false), 1700)
   }, [])
 
-  const pokeEgg = () => {
+  const pokeEgg = (e) => {
     if (phase !== 'reveal') return
-    nudge(POKES[taps % POKES.length])
+    // keyboard presses have no pointer position (detail === 0): default to the right
+    const box = e.currentTarget.getBoundingClientRect()
+    const side = e.detail > 0 && e.clientX < box.left + box.width / 2 ? 'left' : 'right'
+    nudge(POKES[taps % POKES.length], side)
     setTaps((n) => n + 1)
   }
 
+  // "It will hatch" is the left button, "It won't hatch" the right one
   const castVote = (choice) => {
     setVote(choice)
-    nudge(VOTES[choice].egg)
+    nudge(VOTES[choice].egg, choice === 'yes' ? 'left' : 'right')
   }
 
   const stars = useMemo(() => {
@@ -282,7 +289,7 @@ export default function App() {
 
       <div className={`egg-wrap egg-wrap--${eggState}`}>
         {poke > 0 && poking && (
-          <span className="bubble bubble--egg" key={poke}>
+          <span className={`bubble bubble--egg bubble--${bubbleSide}`} key={poke}>
             {eggSays}
           </span>
         )}
